@@ -43,6 +43,6 @@ export function Scanner({ onAdd, full }: { onAdd: (p: Product) => void; full: bo
         <label htmlFor="scan-inci">Komposisi hasil pindai</label><textarea id="scan-inci" value={text} minLength={10} maxLength={12000} required rows={10} aria-invalid={!!compositionError} aria-describedby={compositionError ? 'composition-error' : undefined} onChange={e => { setText(e.target.value); setConfirmed(false); }} />
         {compositionError && <p id="composition-error" className="error" role="alert">{compositionError}</p>}
         <label className="checkbox-label"><input type="checkbox" checked={confirmed} onChange={e => setConfirmed(e.target.checked)} /><span>Saya sudah mencocokkan dan mengoreksi komposisi sesuai label.</span></label>
-        <button className="primary full" disabled={!confirmed || !!compositionError || full || text.trim().length < 10 || !name.trim()}>Konfirmasi dan lanjut ke daftar pilihan</button>{full && <p className="caption">Daftar pilihan penuh. Hapus satu produk terlebih dahulu.</p>}
+        <button className="primary full" disabled={!confirmed || !!compositionError || full || text.trim().length < 10 || !name.trim()}>Konfirmasi dan lanjut ke daftar produk</button>{full && <p className="caption">Daftar produk penuh. Hapus satu produk terlebih dahulu.</p>}
       </form>}</section></div>;
 }

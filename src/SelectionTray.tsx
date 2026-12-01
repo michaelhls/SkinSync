@@ -1,7 +1,7 @@
 import type { Product } from './types';
 export function SelectionTray({ products, busy, onRemove, onCompare, onAdd }: { products: Product[]; busy: boolean; onRemove: (id: string) => void; onCompare: () => void; onAdd: () => void }) {
-  return <aside className="selection" aria-label="Daftar pilihan">
-    <div className="selection-head"><span className="eyebrow light">Daftar pilihan</span><h2>{products.length} dari 3 produk</h2></div>
+  return <aside className="selection" aria-label="Daftar produk">
+    <div className="selection-head"><span className="eyebrow light">Daftar produk</span><h2>{products.length} dari 3 produk</h2></div>
     <div className="selection-body"><ul className="chosen-list">
       {products.map((p, i) => <li key={p.id}><span className="choice-index" aria-hidden="true">{i + 1}</span><div><strong>{p.name}</strong><small>{p.origin === 'scan' ? 'Dari foto label' : p.brand}</small></div><button className="icon-button" aria-label={`Hapus ${p.name}`} disabled={busy} onClick={() => onRemove(p.id)}>×</button></li>)}
       {products.length < 3 && <li className="empty-slot"><button className="add-product" disabled={busy} onClick={onAdd}><span className="slot-plus" aria-hidden="true">+</span><span><strong>{products.length ? 'Tambahkan produk lain' : 'Tambahkan produk pertama'}</strong><small>Pindai komposisi atau pilih dari katalog.</small></span></button></li>}

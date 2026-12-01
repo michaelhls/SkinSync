@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { message, supabase } from './api';
 import type { Wallet } from './types';
-export function Account({user,balance,onRefresh}:{user:User|null;balance:Wallet|null;onRefresh:()=>Promise<void>}){
+export function Account({user,balance,onRefresh,passwordRequested=false}:{user:User|null;balance:Wallet|null;onRefresh:()=>Promise<void>;passwordRequested?:boolean}){
   const [mode,setMode]=useState<'login'|'signup'|'reset'|'password'>('login');
   const [email,setEmail]=useState(''),[password,setPassword]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
   const permanent=!!user&&!user.is_anonymous;
+  useEffect(()=>{setMode(permanent&&passwordRequested?'password':'login');},[permanent,passwordRequested]);
   useEffect(()=>{const {data:{subscription}}=supabase.auth.onAuthStateChange(event=>{if(event==='PASSWORD_RECOVERY')setMode('password');});return ()=>subscription.unsubscribe();},[]);
   async function submit(e:React.FormEvent){
     e.preventDefault();setBusy(true);setError('');setNotice('');

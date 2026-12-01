@@ -26,6 +26,8 @@ button:hover:not(:disabled){filter:none}
 .account-menu{position:relative}
 .account-trigger{list-style:none;cursor:pointer;gap:12px;min-width:112px;user-select:none}
 .account-trigger::-webkit-details-marker{display:none}
+.topbar .guest-login{color:white}
+.topbar .guest-login:hover,.topbar .guest-login:active{background:#4b2438;color:white}
 .account-chevron{transition:transform 180ms ease}
 .account-menu[open] .account-chevron{transform:rotate(180deg)}
 .account-menu[open] .account-trigger{background:#4b2438}
@@ -75,7 +77,7 @@ dialog{max-height:calc(100dvh - 2rem);overflow-y:auto;overscroll-behavior:contai
 }
 @media(max-width:300px){
   .topbar nav{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .account-menu{grid-column:1/-1}
+  .account-menu,.guest-login{grid-column:1/-1}
   .account-trigger{width:100%}
 }
 button:not(:disabled):active,.button-link:active,.upload-label:active{background-color:#4b2438;color:white}

@@ -6,6 +6,7 @@
     { "source": "/beranda", "destination": "/index.html" },
     { "source": "/katalog", "destination": "/index.html" },
     { "source": "/pindai", "destination": "/index.html" },
+    { "source": "/pilihan", "destination": "/index.html" },
     { "source": "/hasil", "destination": "/index.html" },
     { "source": "/akun", "destination": "/index.html" },
     { "source": "/kredit", "destination": "/index.html" },

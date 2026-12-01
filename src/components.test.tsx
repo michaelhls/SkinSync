@@ -7,7 +7,7 @@ import type { Product } from './types';
 afterEach(cleanup);
 it('menghapus pilihan lalu menonaktifkan perbandingan bila kurang dari dua',()=>{
   const products:Product[]=['Retinol','Niacinamide'].map(id=>({id,name:id,inci:'Water, Glycerin',origin:'catalog',confirmed:true}));
-  function Harness(){const [chosen,setChosen]=useState(products);return <SelectionTray products={chosen} busy={false} onRemove={id=>setChosen(p=>p.filter(x=>x.id!==id))} onCompare={()=>{}}/>;}
+  function Harness(){const [chosen,setChosen]=useState(products);return <SelectionTray products={chosen} busy={false} onRemove={id=>setChosen(p=>p.filter(x=>x.id!==id))} onCompare={()=>{}} onAdd={()=>{}}/>;}
   render(<Harness/>);
   expect((screen.getByRole('button',{name:'Bandingkan 2 produk'}) as HTMLButtonElement).disabled).toBe(false);
   fireEvent.click(screen.getByRole('button',{name:'Hapus Retinol'}));

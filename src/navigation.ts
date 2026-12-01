@@ -1,5 +1,5 @@
-export type Page = 'beranda' | 'katalog' | 'pindai' | 'hasil' | 'akun' | 'kredit' | 'panduan';
-const pages: Page[] = ['beranda', 'katalog', 'pindai', 'hasil', 'akun', 'kredit', 'panduan'];
+export type Page = 'beranda' | 'katalog' | 'pindai' | 'pilihan' | 'hasil' | 'akun' | 'kredit' | 'panduan';
+const pages: Page[] = ['beranda', 'katalog', 'pindai', 'pilihan', 'hasil', 'akun', 'kredit', 'panduan'];
 const knownPage = (value: string): value is Page => pages.includes(value as Page);
 const pathFor = (page: Page) => page === 'beranda' ? '/' : `/${page}`;
 

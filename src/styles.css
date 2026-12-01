@@ -104,3 +104,5 @@ button:not(:disabled):active,.button-link:active,.upload-label:active{background
 
 .wordmark{display:inline-flex;align-items:center;gap:8px}
 .brand-icon{display:block;flex:0 0 20px}
+
+.demo-banner{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:20px}.demo-banner p{flex:1 1 240px;margin:0}

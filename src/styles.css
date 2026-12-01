@@ -95,3 +95,6 @@ button:not(:disabled):active,.button-link:active,.upload-label:active{background
 .status-label{border-radius:8px}
 .auth-divider{display:flex;align-items:center;gap:12px;margin:24px 0 4px;color:var(--muted);font-size:.875rem;text-align:center}
 .auth-divider::before,.auth-divider::after{content:'';flex:1;border-top:1px solid var(--line)}
+
+.topbar .account-dropdown .account-logout{display:flex;align-items:center;width:100%;min-height:46px;padding:12px;border:0;border-radius:10px;background:transparent;color:var(--accent);text-align:left}
+.topbar .account-dropdown .account-logout:not(:disabled):is(:hover,:focus-visible,:active){background:var(--accent);color:white}

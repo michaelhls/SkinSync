@@ -17,6 +17,7 @@ export default function App() {
   const [user, setUser] = useState<User | null>(null), [balance, setBalance] = useState<Wallet | null>(null), [analysis, setAnalysis] = useState<Analysis | null>(null), [ackError, setAckError] = useState('');
   const [purchaseStep, setPurchaseStep] = useState(false);
   const [addingProduct, setAddingProduct] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
   const [accountPassword, setAccountPassword] = useState(() => new URLSearchParams(location.search).get('tab') === 'password');
   const accountMenu = useRef<HTMLDetailsElement>(null);
   const request = useRef<{ signature: string; id: string } | null>(null), working = useRef(false), ackWorking = useRef(false);
@@ -48,6 +49,17 @@ export default function App() {
     } catch (e) { setError(api.message(e)); } finally { working.current = false; setBusy(false); }
   }
   async function continueResult() { setBusy(true); setError(''); try { if (balance?.pending_id) { setAnalysis(await api.resume(balance.pending_id)); navigate('hasil'); } } catch (e) { setError(api.message(e)); } finally { setBusy(false); } }
+  async function logout() {
+    if (loggingOut) return;
+    setLoggingOut(true); setError('');
+    try {
+      const { error } = await api.supabase.auth.signOut();
+      if (error) throw error;
+      setUser(null); setBalance(null); setAnalysis(null); setAckError(''); request.current = null;
+      if (accountMenu.current) accountMenu.current.open = false;
+      navigate('beranda');
+    } catch (e) { setError(api.message(e)); } finally { setLoggingOut(false); }
+  }
   const filtered = products.filter(p => (category === 'Semua' || p.category === category) && `${p.name} ${p.brand} ${p.actives}`.toLowerCase().includes(query.toLowerCase()));
   const signedIn = !!user && !user.is_anonymous;
   const tray = <SelectionTray products={selected} busy={busy} onRemove={id => setSelected(p => p.filter(x => x.id !== id))} onCompare={() => void compare()} onAdd={() => setAddingProduct(true)} />;
@@ -61,13 +73,14 @@ export default function App() {
           <a href="/pilihan">Daftar produk{selected.length > 0 ? ` (${selected.length})` : ''}</a>
           <p className="account-balance">Total kredit: {balance ? balance.available : '…'}</p>
           <a href="/akun?tab=password">Change password</a>
+          <button type="button" className="account-logout" disabled={loggingOut} onClick={() => void logout()}>{loggingOut ? "Keluar…" : "Keluar"}</button>
         </div>
       </details> : <a className="primary button-link account-trigger guest-login" href="/akun">Masuk</a>}
     </nav></div></header>
     <main className="shell" id="content" tabIndex={-1}>
       {balance?.pending_id && page !== 'hasil' && <div className="pending notice"><p>Ada hasil sebelumnya yang belum selesai ditampilkan. Lanjutkan untuk menyelesaikan penggunaan kredit.</p><button className="secondary" disabled={busy} onClick={() => void continueResult()}>Lanjutkan hasil</button></div>}
       {error && <div className="error" role="alert">{error}<button className="text-button" onClick={() => setError('')}>Tutup pesan</button></div>}
-      {page === 'beranda' && <><section className="hero"><div className="hero-copy"><span className="eyebrow">Kenali bahan, pahami kombinasinya</span><h1>Cocok dipakai<br /><em>bareng?</em></h1><p>Bandingkan bahan dari 2–3 produk dan lihat apakah ada pasangan yang perlu perhatian saat dipakai bersama.</p><div className="actions"><a className="primary button-link" href="/pilihan">Coba sekarang</a></div>{!signedIn && <p className="hero-footnote">1 trial tanpa akun · 2 kredit tambahan setelah verifikasi akun</p>}</div><div className="hero-visual" role="img" aria-label="Tempat visual produk, gambar belum tersedia"><span className="visual-placeholder">Visual produk belum tersedia</span></div></section>
+      {page === 'beranda' && <><section className="hero"><div className="hero-copy"><span className="eyebrow">Kenali bahan, pahami kombinasinya</span><h1>Cocok dipakai<br /><em>bareng?</em></h1><p>Bandingkan bahan dari 2–3 produk dan lihat apakah ada pasangan yang perlu perhatian saat dipakai bersama.</p><div className="actions"><a className="primary button-link" href={signedIn ? "/pindai" : "/pilihan"}>{signedIn ? "Pindai Produk" : "Coba sekarang"}</a></div>{!signedIn && <p className="hero-footnote">1 trial tanpa akun · 2 kredit tambahan setelah verifikasi akun</p>}</div><div className="hero-visual" role="img" aria-label="Tempat visual produk, gambar belum tersedia"><span className="visual-placeholder">Visual produk belum tersedia</span></div></section>
         <section className="intro-note"><div><span className="eyebrow">Hasil yang bisa kamu telusuri</span><h2>Pahami alasannya,<br />bukan sekadar tandanya.</h2></div><div><p>Setiap pasangan yang ditandai dilengkapi petunjuk merek dan sumber. Aturan demo terbatas; tidak ditemukannya konflik bukan jaminan aman.</p><a href="#panduan">Baca cakupan dan keterbatasan</a></div></section></>}
       {page === 'pilihan' && <div className="selection-page"><div className="page-heading"><span className="eyebrow">Daftar produk</span><h1>Produk yang ingin kamu bandingkan.</h1><p>Tambahkan 2–3 produk. Tekan tombol + untuk memindai komposisi atau memilih produk dari katalog.</p></div>{tray}</div>}
       {page === 'katalog' && <><div className="page-heading"><a href="/pilihan">Kembali ke daftar produk ({selected.length}/3)</a><h1>Mulai dari yang kamu pakai.</h1><p>Pilih satu produk untuk menambahkannya ke daftar produk.</p></div><section className="panel catalogue"><div className="catalogue-toolbar"><div><h2>Katalog produk</h2><p className="caption">The Ordinary · formulasi pasar Amerika Serikat</p></div><a href="#pindai">Produk belum ada? Pindai Komposisi</a></div><div className="filters"><div><label htmlFor="product-search">Cari produk atau bahan</label><input id="product-search" type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Misalnya, retinol atau niacinamide" /></div><div><label htmlFor="category">Kategori</label><select id="category" value={category} onChange={e => setCategory(e.target.value)}><option>Semua</option><option>Serum</option><option>Toner</option><option>Pelembap</option></select></div></div>

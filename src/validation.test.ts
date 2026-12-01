@@ -1,5 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { validateSelection, validatePhoto, parseActives } from './validation';
+import { validateSelection, validateComposition, validatePhoto, parseActives } from './validation';
+
+describe('pengenalan daftar komposisi', () => {
+  it('menerima bahan umum meskipun tanpa bahan aktif dalam cakupan demo', () => {
+    expect(validateComposition('Ingredients: Aqua (Water), Glycerin, Phenoxyethanol')).toBeNull();
+    expect(validateComposition('Komposisi: Niacinamide; Zinc PCA')).toBeNull();
+    expect(validateComposition('Water\nGlycerin\nPanthenol')).toBeNull();
+  });
+  it('menolak teks biasa, klaim produk, dan satu bahan yang diulang', () => {
+    expect(validateComposition('Ini adalah foto struk belanja, silakan simpan sebagai bukti pembayaran.')).toBeTruthy();
+    expect(validateComposition('Serum Niacinamide untuk kulit cerah dan lembut setiap hari')).toBeTruthy();
+    expect(validateComposition('Aqua, Water, Eau')).toBeTruthy();
+    expect(validateComposition('')).toBeTruthy();
+  });
+  it('menolak pilihan pindai dengan teks bukan komposisi meskipun dikonfirmasi', () => {
+    const scan = {id:'scan-a',name:'Foto',inci:'Ini adalah teks biasa dan bukan daftar bahan.',origin:'scan' as const,confirmed:true};
+    expect(validateSelection([scan,{...scan,id:'scan-b'}])).toBeTruthy();
+  });
+});
 
 describe('batas perbandingan', () => {
   const p = (id:string, inci='Water, Retinol') => ({id,name:id,inci,confirmed:true,origin:'scan' as const});

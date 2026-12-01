@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { createWorker } from 'tesseract.js';
 import type { Product } from './types';
-import { validatePhoto } from './validation';
+import { validateComposition, validatePhoto } from './validation';
 import { message } from './api';
 
 export function Scanner({ onAdd, full }: { onAdd: (p: Product) => void; full: boolean }) {
   const [photo, setPhoto] = useState(''), [text, setText] = useState(''), [name, setName] = useState(''), [confirmed, setConfirmed] = useState(false);
   const [busy, setBusy] = useState(false), [progress, setProgress] = useState(''), [error, setError] = useState('');
   const worker = useRef<Awaited<ReturnType<typeof createWorker>> | null>(null), generation = useRef(0), input = useRef<HTMLInputElement>(null);
+  const compositionError = text ? validateComposition(text) : null;
   useEffect(() => () => { generation.current++; void worker.current?.terminate(); }, []);
   useEffect(() => () => { if (photo) URL.revokeObjectURL(photo); }, [photo]);
   async function scan(file: File | undefined) {
@@ -22,6 +23,8 @@ export function Scanner({ onAdd, full }: { onAdd: (p: Product) => void; full: bo
       const { data } = await current.recognize(file);
       if (run !== generation.current) return;
       if (data.confidence < 40 || (data.text.match(/[a-z]/gi) || []).length < 30 || data.text.trim().split(/\s+/).length < 5) throw new Error('Komposisi belum terbaca cukup jelas. Foto ulang daftar bahan dengan cahaya terang dan fokus yang tajam.');
+      const invalidComposition = validateComposition(data.text);
+      if (invalidComposition) throw new Error(invalidComposition);
       setText(data.text.trim()); setName(file.name.replace(/\.[^.]+$/, '').slice(0, 160));
     } catch (e) { if (run === generation.current) setError(message(e)); }
     finally { if (current) await current.terminate(); if (run === generation.current) { worker.current = null; setBusy(false); setProgress(''); } }
@@ -35,10 +38,11 @@ export function Scanner({ onAdd, full }: { onAdd: (p: Product) => void; full: bo
     {error && <p className="error" role="alert">{error}</p>}
     {error && !busy && photo && <button className="secondary" onClick={() => input.current?.click()}>Unggah ulang foto</button>}
   </section><section className="panel correction"><span className="eyebrow">Pemeriksaan wajib</span><h2>Periksa hasil pindai</h2><p>Pembacaan bisa keliru. Cocokkan setiap bahan dengan kemasan sebelum melanjutkan.</p>
-      {!text ? <div className="quiet-empty"><strong>{busy ? 'Label sedang dibaca' : 'Belum ada teks untuk diperiksa'}</strong><p>Hasil pembacaan akan muncul di sini setelah foto berhasil diproses.</p></div> : <form onSubmit={e => { e.preventDefault(); if (!confirmed || text.trim().length < 10 || !name.trim() || full) return; onAdd({ id: `scan-${crypto.randomUUID()}`, name: name.trim(), inci: text.trim(), confirmed: true, origin: 'scan' }); setText(''); setPhoto(''); setConfirmed(false); }}>
+      {!text ? <div className="quiet-empty"><strong>{busy ? 'Label sedang dibaca' : 'Belum ada teks untuk diperiksa'}</strong><p>Hasil pembacaan akan muncul di sini setelah foto berhasil diproses.</p></div> : <form onSubmit={e => { e.preventDefault(); if (!confirmed || compositionError || text.trim().length < 10 || !name.trim() || full) return; onAdd({ id: `scan-${crypto.randomUUID()}`, name: name.trim(), inci: text.trim(), confirmed: true, origin: 'scan' }); setText(''); setPhoto(''); setConfirmed(false); }}>
         <label htmlFor="scan-name">Nama produk</label><input id="scan-name" value={name} required maxLength={160} onChange={e => setName(e.target.value)} />
-        <label htmlFor="scan-inci">Komposisi hasil pindai</label><textarea id="scan-inci" value={text} minLength={10} maxLength={12000} required rows={10} onChange={e => { setText(e.target.value); setConfirmed(false); }} />
+        <label htmlFor="scan-inci">Komposisi hasil pindai</label><textarea id="scan-inci" value={text} minLength={10} maxLength={12000} required rows={10} aria-invalid={!!compositionError} aria-describedby={compositionError ? 'composition-error' : undefined} onChange={e => { setText(e.target.value); setConfirmed(false); }} />
+        {compositionError && <p id="composition-error" className="error" role="alert">{compositionError}</p>}
         <label className="checkbox-label"><input type="checkbox" checked={confirmed} onChange={e => setConfirmed(e.target.checked)} /><span>Saya sudah mencocokkan dan mengoreksi komposisi sesuai label.</span></label>
-        <button className="primary full" disabled={!confirmed || full || text.trim().length < 10 || !name.trim()}>Konfirmasi dan lanjut ke daftar pilihan</button>{full && <p className="caption">Daftar pilihan penuh. Hapus satu produk terlebih dahulu.</p>}
+        <button className="primary full" disabled={!confirmed || !!compositionError || full || text.trim().length < 10 || !name.trim()}>Konfirmasi dan lanjut ke daftar pilihan</button>{full && <p className="caption">Daftar pilihan penuh. Hapus satu produk terlebih dahulu.</p>}
       </form>}</section></div>;
 }

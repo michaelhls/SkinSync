@@ -17,11 +17,18 @@ export default function App() {
   const [user, setUser] = useState<User | null>(null), [balance, setBalance] = useState<Wallet | null>(null), [analysis, setAnalysis] = useState<Analysis | null>(null), [ackError, setAckError] = useState('');
   const [purchaseStep, setPurchaseStep] = useState(false);
   const [addingProduct, setAddingProduct] = useState(false);
+  const accountMenu = useRef<HTMLDetailsElement>(null);
   const request = useRef<{ signature: string; id: string } | null>(null), working = useRef(false), ackWorking = useRef(false);
   async function refresh() { const { data: { session } } = await api.supabase.auth.getSession(); setUser(session?.user || null); if (session) { try { setBalance(await api.wallet()); } catch (e) { setError(api.message(e)); } } else setBalance(null); }
   async function loadCatalogue() { setLoading(true); setCatalogError(''); try { setProducts(await api.catalogue()); const { data, error } = await api.supabase.from('rules').select('*'); if (error) throw error; setRules(data || []); } catch (e) { setCatalogError(api.message(e)); } finally { setLoading(false); } }
   useEffect(() => { void loadCatalogue(); void refresh(); const { data: { subscription } } = api.supabase.auth.onAuthStateChange((_event, session) => { setUser(session?.user || null); setTimeout(() => void refresh(), 0); }); return () => subscription.unsubscribe(); }, []);
-  useEffect(() => { function changed() { setPage(currentPage()); setError(''); window.scrollTo(0, 0); } window.addEventListener('popstate', changed); return () => window.removeEventListener('popstate', changed); }, []);
+  useEffect(() => { function changed() { setPage(currentPage()); setError(''); if (accountMenu.current) accountMenu.current.open = false; window.scrollTo(0, 0); } window.addEventListener('popstate', changed); return () => window.removeEventListener('popstate', changed); }, []);
+  useEffect(() => {
+    function outside(event: PointerEvent) { const menu = accountMenu.current; if (menu && !menu.contains(event.target as Node)) menu.open = false; }
+    function escape(event: KeyboardEvent) { const menu = accountMenu.current; if (event.key === 'Escape' && menu?.open) { menu.open = false; menu.querySelector('summary')?.focus(); } }
+    document.addEventListener('pointerdown', outside); document.addEventListener('keydown', escape);
+    return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', escape); };
+  }, []);
   useEffect(() => { document.title = `SkinSync | ${page === 'beranda' ? 'Bandingkan komposisi skincare' : page.charAt(0).toUpperCase() + page.slice(1)}`; }, [page]);
   useEffect(() => { try { sessionStorage.setItem('skinsync-choices', JSON.stringify(selected)); } catch {/* Browser storage can be disabled. */ } }, [selected]);
   async function finish(id: string) { if (ackWorking.current) return; ackWorking.current = true; try { setBalance(await api.acknowledge(id)); setAckError(''); } catch (e) { setAckError(api.message(e)); } finally { ackWorking.current = false; } }
@@ -43,7 +50,18 @@ export default function App() {
   const filtered = products.filter(p => (category === 'Semua' || p.category === category) && `${p.name} ${p.brand} ${p.actives}`.toLowerCase().includes(query.toLowerCase()));
   const tray = <SelectionTray products={selected} busy={busy} onRemove={id => setSelected(p => p.filter(x => x.id !== id))} onCompare={() => void compare()} onAdd={() => setAddingProduct(true)} />;
   return <><a href="#content" className="skip-link" onClick={e => { e.preventDefault(); document.getElementById('content')?.focus(); }}>Lewati ke isi</a>
-    <header className="topbar"><div className="shell topbar-inner"><a className="wordmark" href="#beranda">SkinSync</a><nav aria-label="Navigasi utama"><a href="/pilihan" aria-current={page === 'pilihan' ? 'page' : undefined}>Daftar pilihan ({selected.length})</a><a href="#katalog" aria-current={page === 'katalog' ? 'page' : undefined}>Katalog</a><a href="#pindai" aria-current={page === 'pindai' ? 'page' : undefined}>Pindai Komposisi</a><a href="#panduan" aria-current={page === 'panduan' ? 'page' : undefined}>Panduan</a></nav><a className="account-link" href="#akun">{user && !user.is_anonymous ? 'Akun' : 'Masuk'}<span>{balance ? `${balance.available} kesempatan` : '1 trial gratis'}</span></a></div></header>
+    <header className="topbar"><div className="shell topbar-inner"><a className="wordmark" href="/">SkinSync</a><nav aria-label="Navigasi utama">
+      <a className="nav-link" href="/" aria-current={page === 'beranda' ? 'page' : undefined}>Home</a>
+      <a className="nav-link" href="/panduan" aria-current={page === 'panduan' ? 'page' : undefined}>Panduan</a>
+      <details className="account-menu" ref={accountMenu}>
+        <summary className="primary account-trigger">{user && !user.is_anonymous ? 'Akun' : 'Masuk'}<span className="account-chevron" aria-hidden="true">▾</span></summary>
+        <div className="account-dropdown">
+          <p className="account-balance">{balance ? `${balance.available} kesempatan tersedia` : user ? 'Memuat saldo…' : '1 trial gratis'}</p>
+          <a href="/akun">{user && !user.is_anonymous ? 'Kelola akun' : 'Masuk / Daftar'}</a>
+          <a href="/pilihan">Daftar pilihan{selected.length > 0 ? ` (${selected.length})` : ''}</a>
+        </div>
+      </details>
+    </nav></div></header>
     <main className="shell" id="content" tabIndex={-1}>
       {balance?.pending_id && page !== 'hasil' && <div className="pending notice"><p>Ada hasil sebelumnya yang belum selesai ditampilkan. Lanjutkan untuk menyelesaikan penggunaan kredit.</p><button className="secondary" disabled={busy} onClick={() => void continueResult()}>Lanjutkan hasil</button></div>}
       {error && <div className="error" role="alert">{error}<button className="text-button" onClick={() => setError('')}>Tutup pesan</button></div>}

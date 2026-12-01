@@ -64,7 +64,7 @@ export default function App() {
   const signedIn = !!user && !user.is_anonymous;
   const tray = <SelectionTray products={selected} busy={busy} onRemove={id => setSelected(p => p.filter(x => x.id !== id))} onCompare={() => void compare()} onAdd={() => setAddingProduct(true)} />;
   return <><a href="#content" className="skip-link" onClick={e => { e.preventDefault(); document.getElementById('content')?.focus(); }}>Lewati ke isi</a>
-    <header className="topbar"><div className="shell topbar-inner"><a className="wordmark" href="/">SkinSync</a><nav aria-label="Navigasi utama">
+    <header className="topbar"><div className="shell topbar-inner"><a className="wordmark" href="/"><img className="brand-icon" src="/skinsync-icon.svg" width="20" height="20" alt="" aria-hidden="true" />SkinSync</a><nav aria-label="Navigasi utama">
       <a className="nav-link" href="/" aria-current={page === 'beranda' ? 'page' : undefined}>Home</a>
       <a className="nav-link" href="/panduan" aria-current={page === 'panduan' ? 'page' : undefined}>Panduan</a>
       {signedIn ? <details className="account-menu" ref={accountMenu}>

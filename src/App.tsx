@@ -7,10 +7,8 @@ import { SelectionTray } from './SelectionTray';
 import { Dialog } from './Dialog';
 import { Results } from './Results';
 import { Account } from './Account';
+import { currentPage, navigate, type Page } from './navigation';
 const Scanner = lazy(() => import('./Scanner').then(m => ({ default: m.Scanner })));
-type Page = 'beranda' | 'katalog' | 'pindai' | 'hasil' | 'akun' | 'kredit' | 'panduan';
-const pages: Page[] = ['beranda', 'katalog', 'pindai', 'hasil', 'akun', 'kredit', 'panduan'];
-function currentPage(): Page { const key = location.hash.slice(1); return pages.includes(key as Page) ? key as Page : 'beranda'; }
 function restoredChoices(): Product[] { try { const value = JSON.parse(sessionStorage.getItem('skinsync-choices') || '[]'); return Array.isArray(value) ? value.filter(p => p && typeof p.id === 'string' && typeof p.name === 'string' && typeof p.inci === 'string').slice(0, 3) : []; } catch { return []; } }
 export default function App() {
   const [page, setPage] = useState<Page>(currentPage), [products, setProducts] = useState<Product[]>([]), [rules, setRules] = useState<Rule[]>([]);
@@ -19,11 +17,10 @@ export default function App() {
   const [user, setUser] = useState<User | null>(null), [balance, setBalance] = useState<Wallet | null>(null), [analysis, setAnalysis] = useState<Analysis | null>(null), [ackError, setAckError] = useState('');
   const [purchaseStep, setPurchaseStep] = useState(false);
   const request = useRef<{ signature: string; id: string } | null>(null), working = useRef(false), ackWorking = useRef(false);
-  function navigate(next: Page) { location.hash = next; }
   async function refresh() { const { data: { session } } = await api.supabase.auth.getSession(); setUser(session?.user || null); if (session) { try { setBalance(await api.wallet()); } catch (e) { setError(api.message(e)); } } else setBalance(null); }
   async function loadCatalogue() { setLoading(true); setCatalogError(''); try { setProducts(await api.catalogue()); const { data, error } = await api.supabase.from('rules').select('*'); if (error) throw error; setRules(data || []); } catch (e) { setCatalogError(api.message(e)); } finally { setLoading(false); } }
   useEffect(() => { void loadCatalogue(); void refresh(); const { data: { subscription } } = api.supabase.auth.onAuthStateChange((_event, session) => { setUser(session?.user || null); setTimeout(() => void refresh(), 0); }); return () => subscription.unsubscribe(); }, []);
-  useEffect(() => { function changed() { setPage(currentPage()); setError(''); window.scrollTo(0, 0); } window.addEventListener('hashchange', changed); return () => window.removeEventListener('hashchange', changed); }, []);
+  useEffect(() => { function changed() { setPage(currentPage()); setError(''); window.scrollTo(0, 0); } window.addEventListener('popstate', changed); return () => window.removeEventListener('popstate', changed); }, []);
   useEffect(() => { document.title = `SkinSync | ${page === 'beranda' ? 'Bandingkan komposisi skincare' : page.charAt(0).toUpperCase() + page.slice(1)}`; }, [page]);
   useEffect(() => { try { sessionStorage.setItem('skinsync-choices', JSON.stringify(selected)); } catch {/* Browser storage can be disabled. */ } }, [selected]);
   async function finish(id: string) { if (ackWorking.current) return; ackWorking.current = true; try { setBalance(await api.acknowledge(id)); setAckError(''); } catch (e) { setAckError(api.message(e)); } finally { ackWorking.current = false; } }

@@ -1,1 +1,14 @@
-{"framework":"vite","buildCommand":"npm run build","outputDirectory":"dist"}
+{
+  "framework": "vite",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "rewrites": [
+    { "source": "/beranda", "destination": "/index.html" },
+    { "source": "/katalog", "destination": "/index.html" },
+    { "source": "/pindai", "destination": "/index.html" },
+    { "source": "/hasil", "destination": "/index.html" },
+    { "source": "/akun", "destination": "/index.html" },
+    { "source": "/kredit", "destination": "/index.html" },
+    { "source": "/panduan", "destination": "/index.html" }
+  ]
+}

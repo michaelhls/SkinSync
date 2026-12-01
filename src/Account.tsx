@@ -1,0 +1,39 @@
+import { useEffect, useState } from 'react';
+import type { User } from '@supabase/supabase-js';
+import { message, supabase } from './api';
+import type { Wallet } from './types';
+export function Account({user,balance,onRefresh}:{user:User|null;balance:Wallet|null;onRefresh:()=>Promise<void>}){
+  const [mode,setMode]=useState<'login'|'signup'|'reset'|'password'>('login');
+  const [email,setEmail]=useState(''),[password,setPassword]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
+  const permanent=!!user&&!user.is_anonymous;
+  useEffect(()=>{const {data:{subscription}}=supabase.auth.onAuthStateChange(event=>{if(event==='PASSWORD_RECOVERY')setMode('password');});return ()=>subscription.unsubscribe();},[]);
+  async function submit(e:React.FormEvent){
+    e.preventDefault();setBusy(true);setError('');setNotice('');
+    const redirect=`${window.location.origin}/#akun`;
+    try{
+      if(mode==='login'){
+        const {error}=await supabase.auth.signInWithPassword({email,password});if(error)throw error;await onRefresh();
+      } else if(mode==='signup'){
+        if(user?.is_anonymous){const {error}=await supabase.auth.updateUser({email},{emailRedirectTo:redirect});if(error)throw error;}
+        else {const {error}=await supabase.auth.signUp({email,password,options:{emailRedirectTo:redirect}});if(error)throw error;}
+        setNotice('Periksa email untuk memverifikasi akun. Setelah kembali, kamu bisa mengatur kata sandi. Bonus diberikan satu kali setelah verifikasi.');
+      } else if(mode==='reset'){
+        const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:redirect});if(error)throw error;
+        setNotice('Jika alamat ini terdaftar, tautan untuk mengatur ulang kata sandi akan dikirim. Periksa inbox dan spam.');
+      } else {
+        const {error}=await supabase.auth.updateUser({password});if(error)throw error;setPassword('');setNotice('Kata sandi berhasil disimpan.');await onRefresh();setMode('login');
+      }
+    }catch(e){setError(message(e));}finally{setBusy(false);}
+  }
+  async function logout(){setBusy(true);setError('');const {error}=await supabase.auth.signOut();if(error)setError(message(error));else await onRefresh();setBusy(false);}
+  return <div className="account-layout"><section className="account-intro"><span className="eyebrow">Kesempatan untuk mengenal skincaremu</span><h1>{permanent?'Akun SkinSync kamu':'Coba dulu. Kenali lebih jauh.'}</h1><p>Satu trial tanpa akun. Verifikasi akun untuk mendapatkan dua kredit tambahan, cukup sekali.</p><div className="credit-explanation"><strong>1 + 2 kesempatan</strong><p>Satu hasil yang berhasil ditampilkan menggunakan satu kesempatan. Scan atau analisis yang gagal tidak memotong saldo.</p></div><p className="caption">Trial mengikuti identitas sesi, bukan per orang. Menghapus data browser dapat menghilangkan akses sesi anonim. Sisa trial tetap tersedia jika akun dibuat dari sesi yang sama.</p></section>
+  <section className="panel account-form">{permanent&&mode!=='password'?<><span className="eyebrow">Sudah masuk</span><h2>{user.email}</h2><div className="balance-number">{balance?balance.available:'…'} <span>kesempatan tersedia</span></div>{balance?.pending_id&&<p className="caption">Satu kesempatan sedang menunggu penyelesaian hasil sebelumnya.</p>}<a className="primary full button-link" href="#katalog">Buka katalog</a><button className="secondary full" disabled={busy} onClick={()=>setMode('password')}>Atur kata sandi</button><button className="text-button" disabled={busy} onClick={()=>void logout()}>Keluar akun</button></>:<>
+    <h2>{mode==='login'?'Masuk ke akunmu':mode==='signup'?'Buat akun SkinSync':mode==='reset'?'Pulihkan akun':'Atur kata sandi'}</h2>
+    {mode!=='reset'&&mode!=='password'&&<div className="form-tabs"><button className={mode==='login'?'active':''} disabled={busy} onClick={()=>{setMode('login');setError('');}}>Masuk</button><button className={mode==='signup'?'active':''} disabled={busy} onClick={()=>{setMode('signup');setError('');}}>Daftar</button></div>}
+    <form onSubmit={e=>void submit(e)}>{mode!=='password'&&<><label htmlFor="email">Email</label><input id="email" type="email" autoComplete="email" value={email} required maxLength={254} onChange={e=>setEmail(e.target.value)}/></>}
+    {(mode==='login'||mode==='password'||(mode==='signup'&&!user?.is_anonymous))&&<><label htmlFor="password">Kata sandi {mode==='password'&&'baru'}</label><input id="password" type="password" autoComplete={mode==='login'?'current-password':'new-password'} value={password} minLength={8} maxLength={128} required onChange={e=>setPassword(e.target.value)}/><p className="caption">Gunakan minimal 8 karakter.</p></>}
+    {mode==='signup'&&<p className="caption">Email dipakai untuk akun dan verifikasi. Kata sandi dikelola oleh layanan autentikasi. Dua kredit tambahan diberikan setelah verifikasi email berhasil.</p>}
+    <button className="primary full" disabled={busy}>{busy?'Memproses…':mode==='login'?'Masuk':mode==='signup'?'Kirim verifikasi akun':mode==='reset'?'Kirim tautan pemulihan':'Simpan kata sandi'}</button></form>
+    <button className="text-button" disabled={busy} onClick={()=>{setMode(mode==='reset'?'login':'reset');setError('');}}>{mode==='reset'?'Kembali ke masuk':'Lupa kata sandi?'}</button>
+    </>}{notice&&<p className="notice" role="status">{notice}</p>}{error&&<p className="error" role="alert">{error}</p>}</section></div>;
+}

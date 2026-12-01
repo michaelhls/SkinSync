@@ -6,7 +6,8 @@
 .selection-page .selection{position:static}
 .chosen-list li>div{min-width:0;overflow-wrap:anywhere}
 .add-product{display:flex;align-items:center;gap:16px;width:100%;padding:16px;background:var(--blush);color:var(--accent);border:1px dashed #a88394;border-radius:8px;text-align:left}
-.add-product .slot-plus{display:grid;place-items:center;min-width:44px;min-height:44px;border:1px solid #a88394;border-radius:8px}
+.add-product .slot-plus{display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;border:1px solid #a88394;border-radius:8px;line-height:1}
+.add-product .slot-plus svg{display:block}
 .product-source-options{display:grid;gap:14px}
 button,.button-link,.upload-label,.nav-link,.account-trigger,.account-dropdown a{transition:background-color 180ms ease,color 180ms ease,border-color 180ms ease}
 button:hover:not(:disabled){filter:none}

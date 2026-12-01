@@ -8,6 +8,30 @@ export function Account({user,balance,onRefresh,passwordRequested=false}:{user:U
   const permanent=!!user&&!user.is_anonymous;
   useEffect(()=>{setMode(permanent&&passwordRequested?'password':'login');},[permanent,passwordRequested]);
   useEffect(()=>{const {data:{subscription}}=supabase.auth.onAuthStateChange(event=>{if(event==='PASSWORD_RECOVERY')setMode('password');});return ()=>subscription.unsubscribe();},[]);
+  useEffect(()=>{
+    const params = new URLSearchParams(location.hash.slice(1));
+    if (params.has('error')) {
+      setError('Login belum berhasil atau dibatalkan. Silakan coba lagi.');
+      history.replaceState(history.state, '', location.pathname + location.search);
+    }
+  },[]);
+  async function googleLogin(){
+    if(busy)return;
+    setBusy(true);setError('');setNotice('');
+    try{
+      const response=await fetch(`${import.meta.env.VITE_SUPABASE_URL}/auth/v1/settings`,{headers:{apikey:import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}});
+      if(!response.ok)throw new Error('Layanan login belum bisa dihubungi. Coba lagi.');
+      const settings=await response.json();
+      if(!settings.external?.google)throw new Error('Login Google belum tersedia. Silakan masuk menggunakan email.');
+      const credentials={provider:'google' as const,options:{redirectTo:`${window.location.origin}/akun`,queryParams:{prompt:'select_account'},skipBrowserRedirect:true}};
+      const {data,error}=mode==='signup'&&user?.is_anonymous
+        ? await supabase.auth.linkIdentity(credentials)
+        : await supabase.auth.signInWithOAuth(credentials);
+      if(error)throw error;
+      if(!data.url)throw new Error('Login Google belum bisa dimulai. Coba lagi.');
+      window.location.assign(data.url);
+    }catch(e){setError(message(e));setBusy(false);}
+  }
   async function submit(e:React.FormEvent){
     e.preventDefault();setBusy(true);setError('');setNotice('');
     const redirect=`${window.location.origin}/#akun`;
@@ -31,10 +55,12 @@ export function Account({user,balance,onRefresh,passwordRequested=false}:{user:U
   <section className="panel account-form">{permanent&&mode!=='password'?<><span className="eyebrow">Sudah masuk</span><h2>{user.email}</h2><div className="balance-number">{balance?balance.available:'…'} <span>kesempatan tersedia</span></div>{balance?.pending_id&&<p className="caption">Satu kesempatan sedang menunggu penyelesaian hasil sebelumnya.</p>}<a className="primary full button-link" href="#katalog">Buka katalog</a><button className="secondary full" disabled={busy} onClick={()=>setMode('password')}>Atur kata sandi</button><button className="text-button" disabled={busy} onClick={()=>void logout()}>Keluar akun</button></>:<>
     <h2>{mode==='login'?'Masuk ke akunmu':mode==='signup'?'Buat akun SkinSync':mode==='reset'?'Pulihkan akun':'Atur kata sandi'}</h2>
     {mode!=='reset'&&mode!=='password'&&<div className="form-tabs"><button className={mode==='login'?'active':''} disabled={busy} onClick={()=>{setMode('login');setError('');}}>Masuk</button><button className={mode==='signup'?'active':''} disabled={busy} onClick={()=>{setMode('signup');setError('');}}>Daftar</button></div>}
+    {(mode==='login'||mode==='signup')&&<><button type="button" className="secondary full google-login" disabled={busy} onClick={()=>void googleLogin()}>Lanjutkan dengan Google</button><p className="auth-divider">atau gunakan email</p></>}
     <form onSubmit={e=>void submit(e)}>{mode!=='password'&&<><label htmlFor="email">Email</label><input id="email" type="email" autoComplete="email" value={email} required maxLength={254} onChange={e=>setEmail(e.target.value)}/></>}
     {(mode==='login'||mode==='password'||(mode==='signup'&&!user?.is_anonymous))&&<><label htmlFor="password">Kata sandi {mode==='password'&&'baru'}</label><input id="password" type="password" autoComplete={mode==='login'?'current-password':'new-password'} value={password} minLength={8} maxLength={128} required onChange={e=>setPassword(e.target.value)}/>{mode!=='login'&&<p className="caption">Gunakan minimal 8 karakter.</p>}</>}
     {mode==='signup'&&<p className="caption">Email dipakai untuk akun dan verifikasi. Kata sandi dikelola oleh layanan autentikasi. Dua kredit tambahan diberikan setelah verifikasi email berhasil.</p>}
+    {mode==='login'&&<button type="button" className="text-button" disabled={busy} onClick={()=>{setMode('reset');setError('');}}>Lupa kata sandi?</button>}
     <button className="primary full" disabled={busy}>{busy?'Memproses…':mode==='login'?'Masuk':mode==='signup'?'Kirim verifikasi akun':mode==='reset'?'Kirim tautan pemulihan':'Simpan kata sandi'}</button></form>
-    <button className="text-button" disabled={busy} onClick={()=>{setMode(mode==='reset'?'login':'reset');setError('');}}>{mode==='reset'?'Kembali ke masuk':'Lupa kata sandi?'}</button>
+    {mode!=='login'&&<button className="text-button" disabled={busy} onClick={()=>{setMode(mode==='reset'?'login':'reset');setError('');}}>{mode==='reset'?'Kembali ke masuk':'Lupa kata sandi?'}</button>}
     </>}{notice&&<p className="notice" role="status">{notice}</p>}{error&&<p className="error" role="alert">{error}</p>}</section></div>;
 }

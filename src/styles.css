@@ -84,3 +84,14 @@ dialog{max-height:calc(100dvh - 2rem);overflow-y:auto;overscroll-behavior:contai
 button:not(:disabled):active,.button-link:active,.upload-label:active{background-color:#4b2438;color:white}
 .add-product:not(:disabled):active small{color:white}
 @media(max-height:480px){.account-dropdown{position:fixed;top:1rem;right:1rem;max-height:calc(100dvh - 2rem)}}
+.account-form .text-button{background:transparent;text-underline-offset:4px;text-decoration-thickness:1px;text-decoration-color:transparent;transition:color 180ms ease,text-decoration-color 180ms ease}
+.account-form .text-button:not(:disabled):is(:hover,:focus-visible,:active){background:transparent;color:#4b2438;border-color:transparent;text-decoration-color:currentColor;transform:none;filter:none}
+.form-tabs{gap:8px;padding-bottom:8px;flex-wrap:wrap}
+.form-tabs button{border-radius:10px;border-bottom:2px solid transparent}
+.form-tabs .active{background:var(--blush);border-bottom-color:var(--accent)}
+.icon-button,.text-button,.skip-link:focus{border-radius:10px}
+.primary,.secondary,.add-button,.selected-button,.add-product,.topbar .nav-link,.topbar .account-dropdown a{border-radius:10px}
+.product-info,.visual-placeholder{border-radius:12px}
+.status-label{border-radius:8px}
+.auth-divider{display:flex;align-items:center;gap:12px;margin:24px 0 4px;color:var(--muted);font-size:.875rem;text-align:center}
+.auth-divider::before,.auth-divider::after{content:'';flex:1;border-top:1px solid var(--line)}

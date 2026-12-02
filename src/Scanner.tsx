@@ -1,3 +1,5 @@
+import { flushSync } from 'react-dom';
+import { CameraCapture } from './CameraCapture';
 import { useEffect, useRef, useState } from 'react';
 import { createWorker } from 'tesseract.js';
 import type { Product } from './types';
@@ -8,12 +10,15 @@ export function Scanner({ onAdd, full }: { onAdd: (p: Product) => void; full: bo
   const [photo, setPhoto] = useState(''), [text, setText] = useState(''), [name, setName] = useState(''), [confirmed, setConfirmed] = useState(false);
   const [busy, setBusy] = useState(false), [progress, setProgress] = useState(''), [error, setError] = useState('');
   const worker = useRef<Awaited<ReturnType<typeof createWorker>> | null>(null), generation = useRef(0), input = useRef<HTMLInputElement>(null);
+  const [cameraOpen, setCameraOpen] = useState(true);
+  const nativeCamera = useRef<HTMLInputElement>(null);
   const compositionError = text ? validateComposition(text) : null;
   useEffect(() => () => { generation.current++; void worker.current?.terminate(); }, []);
   useEffect(() => () => { if (photo) URL.revokeObjectURL(photo); }, [photo]);
   async function scan(file: File | undefined) {
     if (!file) return;
     setError(''); const invalid = validatePhoto(file); if (invalid) { setError(invalid); return; }
+    setCameraOpen(false);
     setPhoto(URL.createObjectURL(file)); setText(''); setConfirmed(false); setName(''); setBusy(true); setProgress('Menyiapkan pembacaan label…');
     const run = ++generation.current;
     let current: Awaited<ReturnType<typeof createWorker>> | null = null;
@@ -31,8 +36,17 @@ export function Scanner({ onAdd, full }: { onAdd: (p: Product) => void; full: bo
   }
   function cancel() { generation.current++; void worker.current?.terminate(); worker.current = null; setBusy(false); setProgress(''); setError('Pemindaian dibatalkan. Pilih foto untuk mencoba lagi.'); }
   return <div className="scan-layout"><section className="panel scan-panel"><h2>Foto daftar bahan</h2><p>Ambil bagian komposisi, bukan sisi depan kemasan. Pastikan seluruh tulisan masuk dalam foto.</p>
-    <div className="upload-area">{photo ? <img src={photo} alt="Foto label yang akan diperiksa" width="480" height="300" /> : <div className="upload-empty"><span aria-hidden="true" className="scan-mark">[ ]</span><strong>Daftar bahan di kemasanmu</strong><span>JPG, PNG, atau WebP · maksimal 8 MB</span></div>}
-      <label className="secondary upload-label" htmlFor="label-photo">{photo ? 'Pilih foto lain' : 'Pilih foto label'}</label><input ref={input} id="label-photo" type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={e => { void scan(e.target.files?.[0]); e.target.value = ''; }} /></div>
+    <div className="upload-area">
+      {cameraOpen ? <CameraCapture onCapture={file => void scan(file)} onClose={() => setCameraOpen(false)} /> : photo ? <img src={photo} alt="Foto label yang akan diperiksa" width="480" height="300" /> : <div className="upload-empty"><strong>Arahkan kamera ke daftar komposisi</strong><span>Pastikan tulisan cukup terang dan tidak buram.</span></div>}
+      <div className="camera-actions">
+        {!cameraOpen && <button type="button" className="primary" disabled={busy} onClick={() => { setError(''); setCameraOpen(true); }}>{photo ? 'Foto ulang' : 'Buka kamera'}</button>}
+        <button type="button" className="secondary" disabled={busy} onClick={() => { flushSync(() => setCameraOpen(false)); nativeCamera.current?.click(); }}>Kamera bawaan</button>
+        <button type="button" className="secondary" disabled={busy} onClick={() => { flushSync(() => setCameraOpen(false)); input.current?.click(); }}>Pilih dari galeri</button>
+      </div>
+      <input ref={input} hidden id="label-photo" type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={e => { void scan(e.target.files?.[0]); e.target.value = ''; }} />
+      <input ref={nativeCamera} hidden type="file" accept="image/*" capture="environment" disabled={busy} onChange={e => { void scan(e.target.files?.[0]); e.target.value = ''; }} />
+      <p className="caption">Foto galeri: JPG, PNG, atau WebP · maksimal 8 MB.</p>
+    </div>
     <p className="caption">Foto diproses di perangkatmu dan tidak diunggah. Pembacaan pertama perlu mengunduh alat OCR. Teks yang kamu konfirmasi dikirim untuk analisis.</p>
     {busy && <div className="processing" role="status"><span>{progress}</span><button className="text-button" onClick={cancel}>Batalkan</button></div>}
     {error && <p className="error" role="alert">{error}</p>}

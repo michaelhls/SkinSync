@@ -75,7 +75,7 @@ export default function App() {
       navigate('beranda');
     } catch (e) { setError(api.message(e)); } finally { setLoggingOut(false); }
   }
-  const filtered = (demo ? demoProducts : products).filter(p => (category === 'Semua' || p.category === category) && `${p.name} ${p.brand} ${p.actives}`.toLowerCase().includes(query.toLowerCase()));
+  const filtered = (demo ? demoProducts : products).filter(p => p.id !== 'glycolic' && (category === 'Semua' || p.category === category) && `${p.name} ${p.brand} ${p.actives}`.toLowerCase().includes(query.toLowerCase()));
   const signedIn = demo || (!!user && !user.is_anonymous);
   const tray = <SelectionTray products={selected} busy={busy} onRemove={id => setSelected(p => p.filter(x => x.id !== id))} onCompare={() => void compare()} onAdd={() => setAddingProduct(true)} />;
   return <><a href="#content" className="skip-link" onClick={e => { e.preventDefault(); document.getElementById('content')?.focus(); }}>Lewati ke isi</a>

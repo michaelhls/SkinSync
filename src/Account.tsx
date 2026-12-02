@@ -41,13 +41,8 @@ export function Account({user,balance,onRefresh,passwordRequested=false,onDemo}:
         const {error}=await supabase.auth.signInWithPassword({email,password});if(error)throw error;await onRefresh();
       } else if(mode==='signup'){
         const current = await validatedSession();
-        if (!current?.user.is_anonymous && password.length < 8) {
-          await onRefresh();
-          setNotice('Lengkapi kata sandi minimal 8 karakter untuk melanjutkan pendaftaran.');
-          return;
-        }
         if(current?.user.is_anonymous){const {error}=await supabase.auth.updateUser({email},{emailRedirectTo:redirect});if(error)throw error;}
-        else {const {error}=await supabase.auth.signUp({email,password,options:{emailRedirectTo:redirect}});if(error)throw error;}
+        else {const {error}=await supabase.auth.signInWithOtp({email,options:{emailRedirectTo:redirect,shouldCreateUser:true}});if(error)throw error;}
         setNotice('Periksa email untuk memverifikasi akun. Setelah kembali, kamu bisa mengatur kata sandi. Bonus diberikan satu kali setelah verifikasi.');
       } else if(mode==='reset'){
         const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:redirect});if(error)throw error;
@@ -66,10 +61,10 @@ export function Account({user,balance,onRefresh,passwordRequested=false,onDemo}:
     {(mode==='login'||mode==='signup')&&<button type="button" className="secondary full" disabled={busy} onClick={onDemo}>Akun Demo</button>}
     {(mode==='login'||mode==='signup')&&<p className="auth-divider">atau gunakan email</p>}
     <form onSubmit={e=>void submit(e)}>{mode!=='password'&&<><label htmlFor="email">Email</label><input id="email" type="email" autoComplete="email" value={email} required maxLength={254} onChange={e=>setEmail(e.target.value)}/></>}
-    {(mode==='login'||mode==='password'||(mode==='signup'&&!user?.is_anonymous))&&<><label htmlFor="password">Kata sandi {mode==='password'&&'baru'}</label><input id="password" type="password" autoComplete={mode==='login'?'current-password':'new-password'} value={password} minLength={8} maxLength={128} required onChange={e=>setPassword(e.target.value)}/>{mode!=='login'&&<p className="caption">Gunakan minimal 8 karakter.</p>}</>}
-    {mode==='signup'&&<p className="caption">Email dipakai untuk akun dan verifikasi. Kata sandi dikelola oleh layanan autentikasi. Dua kredit tambahan diberikan setelah verifikasi email berhasil.</p>}
+    {(mode==='login'||mode==='password')&&<><label htmlFor="password">Kata sandi {mode==='password'&&'baru'}</label><input id="password" type="password" autoComplete={mode==='login'?'current-password':'new-password'} value={password} minLength={8} maxLength={128} required onChange={e=>setPassword(e.target.value)}/>{mode!=='login'&&<p className="caption">Gunakan minimal 8 karakter.</p>}</>}
+    {mode==='signup'&&<p className="caption">Tautan verifikasi akan dikirim ke email kamu. Dua kredit tambahan diberikan satu kali setelah verifikasi berhasil.</p>}
     {mode==='login'&&<button type="button" className="text-button" disabled={busy} onClick={()=>{setMode('reset');setError('');}}>Lupa kata sandi?</button>}
     <button className="primary full" disabled={busy}>{busy?'Memprosesâ€¦':mode==='login'?'Masuk':mode==='signup'?'Kirim verifikasi akun':mode==='reset'?'Kirim tautan pemulihan':'Simpan kata sandi'}</button></form>
-    {mode!=='login'&&<button className="text-button" disabled={busy} onClick={()=>{setMode(mode==='reset'?'login':'reset');setError('');}}>{mode==='reset'?'Kembali ke masuk':'Lupa kata sandi?'}</button>}
+    {(mode==='reset'||mode==='password')&&<button className="text-button" disabled={busy} onClick={()=>{setMode(mode==='reset'?'login':'reset');setError('');}}>{mode==='reset'?'Kembali ke masuk':'Lupa kata sandi?'}</button>}
     </>}{notice&&<p className="notice" role="status">{notice}</p>}{error&&<p className="error" role="alert">{error}</p>}</section></div>;
 }

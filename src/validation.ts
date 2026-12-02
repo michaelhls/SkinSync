@@ -29,6 +29,35 @@ export function validateComposition(text: string): string | null {
   return ingredientEntries >= 2 && ingredients.size >= 2 ? null
     : 'Hasil pindai bukan merupakan daftar komposisi yang dapat dikenali. Unggah foto bagian Ingredients atau Komposisi pada kemasan.';
 }
+export function extractComposition(raw: string): string {
+  const heading = /\b(?:(?:in)?active\s+ingredients|ingredients(?:\s+list)?|komposisi|daftar\s+bahan|bahan\s+aktif)\s*[:：]?\s*/gi;
+  const stop = /\b(?:directions|how\s+to\s+use|cara\s+(?:pakai|penggunaan)|petunjuk\s+penggunaan|warnings?|perhatian|peringatan|caution|storage|penyimpanan|manufactured|distributed|diproduksi|dipasarkan|distributor|net\s+(?:wt|weight|content)|isi\s+bersih|batch|exp(?:iry)?|uses|kegunaan|benefits|manfaat|claims?|klaim|bpom)\b|https?:\/\/|www\.|@/i;
+  const prose = /\b(?:apply|avoid|keep|helps?|use\s+(?:daily|twice)|for\s+external|membantu|gunakan|oleskan|hindari|simpan|jauhkan|mencerahkan|melembapkan|dermatologically|dermatologically tested|clinically|made\s+in)\b/i;
+  const source = raw.replace(/\r\n?/g, '\n');
+  const headings = [...source.matchAll(heading)];
+  const blocks = headings.length ? headings.map((match, i) => source.slice(match.index! + match[0].length, headings[i + 1]?.index ?? source.length)) : [source];
+  const ingredients: string[] = [];
+  for (const block of blocks) {
+    const bounded = block.split(stop)[0];
+    let started = headings.length > 0;
+    const lines: string[] = [];
+    for (const rawLine of bounded.split('\n')) {
+      const line = rawLine.trim();
+      if (!line) continue;
+      if (prose.test(line)) { if (started) break; else continue; }
+      if (!started) {
+        if (!/^(?:aqua|water|eau|glycerin|squalane|niacinamide|dimethicone|aloe|caprylic|salicylic|retinol)\b/i.test(line) && validateComposition(line)) continue;
+        started = true;
+      }
+      // shortcut: heading/section boundaries preserve unfamiliar INCI names; review remains required for unusual label layouts.
+      if (!/^[\p{L}\p{N}\s,;:()./+'%\-–•]+$/u.test(line) || line.length > 2000) break;
+      lines.push(line.replace(/\s*\.{2,}\s*/g, ' '));
+    }
+    if (lines.length) ingredients.push(lines.join(' ').replace(/\s+/g, ' ').replace(/[.;,\s]+$/, ''));
+  }
+  return ingredients.filter(Boolean).join(', ');
+}
+
 export function validatePhoto(file:{type:string;size:number}):string|null {
   if(!['image/jpeg','image/png','image/webp'].includes(file.type)) return 'Gunakan foto JPG, PNG, atau WebP.';
   if(file.size<1 || file.size>8*1024*1024) return 'Ukuran foto harus lebih dari 0 dan maksimal 8 MB.';

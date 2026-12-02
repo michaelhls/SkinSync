@@ -70,6 +70,11 @@ export async function acknowledge(id:string):Promise<Wallet> {
 }
 export function message(error:unknown) {
   if (isInvalidSession(error)) return expiredSessionMessage;
+  const code = error && typeof error === 'object' && 'code' in error ? error.code : '';
+  if (code === 'over_email_send_rate_limit') return 'Batas pengiriman email tercapai. Tunggu sebelum mencoba kembali, atau gunakan login Google.';
+  if (code === 'email_address_not_authorized') return 'Pengiriman email ke alamat ini belum tersedia. Gunakan login Google atau hubungi pengelola.';
+  if (code === 'email_address_invalid') return 'Alamat email tidak valid. Periksa kembali penulisannya.';
+
   if(error && typeof error==='object' && 'message' in error && typeof error.message==='string') {
     if(/Failed to fetch|NetworkError/i.test(error.message)) return 'Koneksi terputus. Periksa internet dan coba lagi.';
     return error.message;

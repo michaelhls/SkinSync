@@ -68,16 +68,55 @@ export async function acknowledge(id:string):Promise<Wallet> {
   const {data,error}=await supabase.rpc('acknowledge_result',{comparison_id:id});
   if(error) throw error; return data;
 }
+const publicErrorMessages = new Set([
+  "Asal produk tidak valid.",
+  "Buka situs melalui HTTPS agar kamera dapat digunakan.",
+  "Data produk terlalu besar. Kurangi panjang komposisi.",
+  "Foto belum dapat dibuat. Pilih foto dari galeri.",
+  "Foto gagal diambil. Silakan coba lagi.",
+  "Hasil belum bisa dimuat. Coba lagi tanpa membuat perbandingan baru.",
+  "Hasil ini sudah kedaluwarsa. Buat perbandingan baru.",
+  "Hasil pindai bukan merupakan daftar komposisi yang dapat dikenali. Unggah foto bagian Ingredients atau Komposisi pada kemasan.",
+  "Hasil tidak ditemukan.",
+  "Katalog belum bisa dimuat. Periksa koneksi dan coba lagi.",
+  "Kesempatan habis. Masuk atau lihat halaman kredit.",
+  "Komposisi belum terbaca cukup jelas. Foto ulang daftar bahan dengan cahaya terang dan fokus yang tajam.",
+  "Lanjutkan hasil sebelumnya sebelum membuat perbandingan baru.",
+  "Layanan login belum bisa dihubungi. Coba lagi.",
+  "Login Google belum bisa dimulai. Coba lagi.",
+  "Login Google belum tersedia. Silakan masuk menggunakan email.",
+  "Periksa dan konfirmasi komposisi hasil pindai terlebih dahulu.",
+  "Permintaan berubah. Tinjau pilihan dan coba lagi.",
+  "Pilih 2\u20133 produk.",
+  "Pilih produk yang berbeda.",
+  "Pilihan produk tidak valid.",
+  "Preview kamera tidak tersedia di browser ini. Pilih foto dari galeri.",
+  "Produk katalog belum layak dianalisis.",
+  "Produk tidak lagi tersedia. Pilih ulang dari katalog.",
+  "Produk tidak valid.",
+  "Saldo tidak cukup.",
+  "Saldo tidak ditemukan.",
+  "Sesi berakhir. Silakan masuk kembali.",
+  "Sesi trial belum bisa dibuat. Periksa koneksi dan coba lagi.",
+  "Silakan masuk untuk melanjutkan.",
+  "Trial belum aktif di layanan. Kamu tetap bisa meninjau katalog; pengelola perlu mengaktifkan trial sebelum demo."
+]);
+
 export function message(error:unknown) {
   if (isInvalidSession(error)) return expiredSessionMessage;
   const code = error && typeof error === 'object' && 'code' in error ? error.code : '';
+  if (code === 'invalid_credentials') return 'Email atau kata sandi tidak cocok.';
+  if (code === 'email_not_confirmed') return 'Verifikasi email terlebih dahulu sebelum masuk.';
+  if (code === 'weak_password') return 'Kata sandi belum memenuhi persyaratan keamanan. Gunakan kata sandi yang lebih kuat.';
+  if (code === 'same_password') return 'Gunakan kata sandi baru yang berbeda dari sebelumnya.';
+  if (code === 'over_request_rate_limit') return 'Terlalu banyak percobaan. Tunggu sebentar sebelum mencoba lagi.';
   if (code === 'over_email_send_rate_limit') return 'Batas pengiriman email tercapai. Tunggu sebelum mencoba kembali, atau gunakan login Google.';
   if (code === 'email_address_not_authorized') return 'Pengiriman email ke alamat ini belum tersedia. Gunakan login Google atau hubungi pengelola.';
   if (code === 'email_address_invalid') return 'Alamat email tidak valid. Periksa kembali penulisannya.';
 
   if(error && typeof error==='object' && 'message' in error && typeof error.message==='string') {
     if(/Failed to fetch|NetworkError/i.test(error.message)) return 'Koneksi terputus. Periksa internet dan coba lagi.';
-    return error.message;
+    if (publicErrorMessages.has(error.message)) return error.message;
   }
   return 'Proses belum berhasil. Coba lagi.';
 }

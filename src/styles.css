@@ -29,7 +29,7 @@ button:hover:not(:disabled){filter:none}
 .account-trigger::-webkit-details-marker{display:none}
 .topbar .guest-login{color:white}
 .topbar .guest-login:hover,.topbar .guest-login:active{background:#4b2438;color:white}
-.account-chevron{transition:transform 180ms ease}
+.account-chevron{display:inline-flex;align-items:center;transition:transform 180ms ease}
 .account-menu[open] .account-chevron{transform:rotate(180deg)}
 .account-menu[open] .account-trigger{background:#4b2438}
 .account-dropdown{position:absolute;right:0;top:calc(100% + 12px);z-index:20;width:min(280px,calc(100vw - 32px));padding:12px;background:white;border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 28px #2c19251f}

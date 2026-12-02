@@ -98,7 +98,7 @@ export default function App() {
       <a className="nav-link" href="/" aria-current={page === 'beranda' ? 'page' : undefined}>Home</a>
       <a className="nav-link" href="/panduan" aria-current={page === 'panduan' ? 'page' : undefined}>Panduan</a>
       {signedIn ? <details className="account-menu" ref={accountMenu}>
-        <summary className="primary account-trigger">{demo ? "Akun Demo" : "Akun"}<span className="account-chevron" aria-hidden="true">â–¾</span></summary>
+        <summary className="primary account-trigger">{demo ? "Akun Demo" : "Akun"}</summary>
         <div className="account-dropdown">
           <a href="/pilihan">Daftar produk{selected.length > 0 ? ` (${selected.length})` : ''}</a>
           <p className="account-balance">Total kredit: {demo ? `${demoCredits} (simulasi)` : balance ? balance.available : 'â€¦'}</p>

@@ -11,7 +11,6 @@ export function Scanner({ onAdd, full }: { onAdd: (p: Product) => void; full: bo
   const [busy, setBusy] = useState(false), [progress, setProgress] = useState(''), [error, setError] = useState('');
   const worker = useRef<Awaited<ReturnType<typeof createWorker>> | null>(null), generation = useRef(0), input = useRef<HTMLInputElement>(null);
   const [cameraOpen, setCameraOpen] = useState(true);
-  const nativeCamera = useRef<HTMLInputElement>(null);
   const actives = parseActives(text);
   const compositionError = text ? validateComposition(text) : null;
   useEffect(() => () => { generation.current++; void worker.current?.terminate(); }, []);
@@ -39,14 +38,12 @@ export function Scanner({ onAdd, full }: { onAdd: (p: Product) => void; full: bo
   function cancel() { generation.current++; void worker.current?.terminate(); worker.current = null; setBusy(false); setProgress(''); setError('Pemindaian dibatalkan. Pilih foto untuk mencoba lagi.'); }
   return <div className="scan-layout"><section className="panel scan-panel"><h2>Foto daftar bahan</h2><p>Ambil bagian komposisi, bukan sisi depan kemasan. Pastikan seluruh tulisan masuk dalam foto.</p>
     <div className="upload-area">
-      {cameraOpen ? <CameraCapture onCapture={file => void scan(file)} onClose={() => setCameraOpen(false)} /> : photo ? <img src={photo} alt="Foto label yang akan diperiksa" width="480" height="300" /> : <div className="upload-empty"><strong>Arahkan kamera ke daftar komposisi</strong><span>Pastikan tulisan cukup terang dan tidak buram.</span></div>}
+      {cameraOpen ? <CameraCapture onCapture={file => void scan(file)} /> : photo ? <img src={photo} alt="Foto label yang akan diperiksa" width="480" height="300" /> : <div className="upload-empty"><strong>Arahkan kamera ke daftar komposisi</strong><span>Pastikan tulisan cukup terang dan tidak buram.</span></div>}
       <div className="camera-actions">
         {!cameraOpen && <button type="button" className="primary" disabled={busy} onClick={() => { setError(''); setCameraOpen(true); }}>{photo ? 'Foto ulang' : 'Buka kamera'}</button>}
-        <button type="button" className="secondary" disabled={busy} onClick={() => { flushSync(() => setCameraOpen(false)); nativeCamera.current?.click(); }}>Kamera bawaan</button>
         <button type="button" className="secondary" disabled={busy} onClick={() => { flushSync(() => setCameraOpen(false)); input.current?.click(); }}>Pilih dari galeri</button>
       </div>
       <input ref={input} hidden id="label-photo" type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={e => { void scan(e.target.files?.[0]); e.target.value = ''; }} />
-      <input ref={nativeCamera} hidden type="file" accept="image/*" capture="environment" disabled={busy} onChange={e => { void scan(e.target.files?.[0]); e.target.value = ''; }} />
       <p className="caption">Foto galeri: JPG, PNG, atau WebP · maksimal 8 MB.</p>
     </div>
     <p className="caption">Foto diproses di perangkatmu dan tidak diunggah. Pembacaan pertama perlu mengunduh alat OCR. Teks yang kamu konfirmasi dikirim untuk analisis.</p>

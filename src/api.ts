@@ -2,17 +2,51 @@ import { createClient } from '@supabase/supabase-js';
 import type { Analysis, Product, Wallet } from './types';
 export const supabase = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY);
 
+export const expiredSessionMessage = 'Sesi akun sudah tidak berlaku. Silakan masuk atau daftar kembali.';
+export function isInvalidSession(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false;
+  const e = error as { code?: string; message?: string };
+  return ['user_not_found', 'session_not_found', 'refresh_token_not_found', 'refresh_token_already_used', 'bad_jwt'].includes(e.code || '')
+    || /User from sub claim in JWT does not exist/i.test(e.message || '');
+}
+export async function clearInvalidSession() {
+  const { error } = await supabase.auth.signOut({ scope: 'local' });
+  if (error && !isInvalidSession(error)) throw error;
+}
+export async function validatedSession() {
+  const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+  if (sessionError) {
+    if (!isInvalidSession(sessionError)) throw sessionError;
+    await clearInvalidSession(); return null;
+  }
+  if (!session) return null;
+  const { data: { user }, error } = await supabase.auth.getUser();
+  if (error) {
+    if (!isInvalidSession(error)) throw error;
+    await clearInvalidSession(); return null;
+  }
+  if (!user) { await clearInvalidSession(); return null; }
+  return { ...session, user };
+}
+
 export async function catalogue():Promise<Product[]> {
   const {data,error}=await supabase.from('products').select('*').order('name');
   if(error) throw new Error('Katalog belum bisa dimuat. Periksa koneksi dan coba lagi.');
   return data.map(p=>({...p,origin:'catalog',confirmed:true}));
 }
 export async function wallet():Promise<Wallet> {
+  if (!await validatedSession()) throw new Error(expiredSessionMessage);
   const {data,error}=await supabase.rpc('wallet_status');
-  if(error) throw error; return data;
+  if(error) {
+    if (isInvalidSession(error) || (error.code === '23503' && /wallets_user_id_fkey/.test(error.message))) {
+      await clearInvalidSession(); throw new Error(expiredSessionMessage);
+    }
+    throw error;
+  }
+  return data;
 }
 export async function ensureSession() {
-  const {data:{session}}=await supabase.auth.getSession();
+  const session=await validatedSession();
   if(session) return session;
   const {data,error}=await supabase.auth.signInAnonymously();
   if(error) throw new Error(error.code==='anonymous_provider_disabled'
@@ -35,6 +69,7 @@ export async function acknowledge(id:string):Promise<Wallet> {
   if(error) throw error; return data;
 }
 export function message(error:unknown) {
+  if (isInvalidSession(error)) return expiredSessionMessage;
   if(error && typeof error==='object' && 'message' in error && typeof error.message==='string') {
     if(/Failed to fetch|NetworkError/i.test(error.message)) return 'Koneksi terputus. Periksa internet dan coba lagi.';
     return error.message;

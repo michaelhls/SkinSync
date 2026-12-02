@@ -38,11 +38,11 @@ export function Scanner({ onAdd, full }: { onAdd: (p: Product) => void; full: bo
   function cancel() { generation.current++; void worker.current?.terminate(); worker.current = null; setBusy(false); setProgress(''); setError('Pemindaian dibatalkan. Pilih foto untuk mencoba lagi.'); }
   return <div className="scan-layout"><section className="panel scan-panel"><h2>Foto daftar bahan</h2><p>Ambil bagian komposisi, bukan sisi depan kemasan. Pastikan seluruh tulisan masuk dalam foto.</p>
     <div className="upload-area">
-      {cameraOpen ? <CameraCapture onCapture={file => void scan(file)} /> : photo ? <img src={photo} alt="Foto label yang akan diperiksa" width="480" height="300" /> : <div className="upload-empty"><strong>Arahkan kamera ke daftar komposisi</strong><span>Pastikan tulisan cukup terang dan tidak buram.</span></div>}
-      <div className="camera-actions">
+      {cameraOpen ? <CameraCapture onCapture={file => void scan(file)} onGallery={() => { flushSync(() => setCameraOpen(false)); input.current?.click(); }} /> : photo ? <img src={photo} alt="Foto label yang akan diperiksa" width="480" height="300" /> : <div className="upload-empty"><strong>Arahkan kamera ke daftar komposisi</strong><span>Pastikan tulisan cukup terang dan tidak buram.</span></div>}
+      {!cameraOpen && <div className="camera-actions">
         {!cameraOpen && <button type="button" className="primary" disabled={busy} onClick={() => { setError(''); setCameraOpen(true); }}>{photo ? 'Foto ulang' : 'Buka kamera'}</button>}
         <button type="button" className="secondary" disabled={busy} onClick={() => { flushSync(() => setCameraOpen(false)); input.current?.click(); }}>Pilih dari galeri</button>
-      </div>
+      </div>}
       <input ref={input} hidden id="label-photo" type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={e => { void scan(e.target.files?.[0]); e.target.value = ''; }} />
       <p className="caption">Foto galeri: JPG, PNG, atau WebP · maksimal 8 MB.</p>
     </div>

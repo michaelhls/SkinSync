@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
-export function CameraCapture({ onCapture }: { onCapture: (file: File) => void }) {
+export function CameraCapture({ onCapture, onGallery }: { onCapture: (file: File) => void; onGallery: () => void }) {
   const video = useRef<HTMLVideoElement>(null);
   const stream = useRef<MediaStream | null>(null);
   const [facing, setFacing] = useState<'environment' | 'user'>('environment');
@@ -81,6 +81,7 @@ export function CameraCapture({ onCapture }: { onCapture: (file: File) => void }
     {error && <p className="error" role="alert">{error}</p>}
     <div className="camera-actions">
       <button type="button" className="primary" disabled={!ready || capturing} onClick={() => void capture()}>{capturing ? 'Mengambil foto…' : 'Ambil foto'}</button>
+      <button type="button" className="secondary" disabled={capturing} onClick={onGallery}>Pilih dari galeri</button>
       {error && <button type="button" className="secondary" onClick={() => setAttempt(n => n + 1)}>Coba kamera lagi</button>}
     </div>
   </div>;
